@@ -1,3 +1,7 @@
+permissions:
+  actions: read
+  contents: write
+
 name: Conty CI
 
 on:
