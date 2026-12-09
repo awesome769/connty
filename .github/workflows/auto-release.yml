@@ -1,0 +1,109 @@
+
+name: Conty Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Find latest successful Conty CI run
+        id: find
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          RUN_ID=$(gh run list \
+            --workflow "Conty CI" \
+            --status success \
+            --limit 1 \
+            --json databaseId \
+            --jq '.[0].databaseId')
+
+          if [ -z "$RUN_ID" ] || [ "$RUN_ID" = "null" ]; then
+            echo "ERROR: No successful Conty CI run found!"
+            exit 1
+          fi
+
+          echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
+          echo "Using Conty CI run: $RUN_ID"
+
+      - name: Download latest Conty artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: Conty
+          path: release-assets
+          run-id: ${{ steps.find.outputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify Conty
+        working-directory: release-assets
+        run: |
+          set -e
+
+          if [ ! -s conty.sh ]; then
+            echo "ERROR: conty.sh is missing or empty!"
+            exit 1
+          fi
+
+          SIZE=$(stat -c%s conty.sh)
+          ls -lh conty.sh
+
+          if [ "$SIZE" -lt 1000000000 ]; then
+            echo "ERROR: Conty is smaller than 1 GB!"
+            exit 1
+          fi
+
+          echo "Conty artifact verified."
+
+      - name: Install zsync
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y zsync
+
+      - name: Prepare release
+        id: release
+        env:
+          RUN_ID: ${{ steps.find.outputs.run_id }}
+        run: |
+          TAG="conty-build-${RUN_ID}"
+          TITLE="Conty Build ${RUN_ID}"
+
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "title=$TITLE" >> "$GITHUB_OUTPUT"
+
+      - name: Generate zsync
+        working-directory: release-assets
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/conty.sh"
+
+          zsyncmake -u "$URL" -o conty.sh.zsync conty.sh
+
+          test -s conty.sh.zsync
+
+      - name: Publish GitHub Release
+        working-directory: release-assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.release.outputs.tag }}
+          TITLE: ${{ steps.release.outputs.title }}
+        run: |
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" \
+              --title "$TITLE" \
+              --notes "Automatically published Conty build."
+          fi
+
+          gh release upload "$TAG" \
+            conty.sh \
+            conty.sh.zsync \
+            --clobber
+
+          echo "Release published successfully!"
