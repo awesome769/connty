@@ -9,7 +9,7 @@ on:
         required: true
         type: string
         default: '48402340873'
-        
+
 permissions:
   actions: read
   contents: write
@@ -19,7 +19,19 @@ jobs:
     runs-on: ubuntu-22.04
 
     steps:
-      - name: Download existing Conty artifact
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate run ID
+        env:
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          if ! [[ "$RUN_ID" =~ ^[0-9]+$ ]]; then
+            echo "ERROR: Invalid run ID"
+            exit 1
+          fi
+
+      - name: Download Conty artifact
         uses: actions/download-artifact@v4
         with:
           name: Conty
@@ -27,26 +39,28 @@ jobs:
           run-id: ${{ inputs.run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Verify Conty
-        working-directory: release-assets
+      - name: Verify downloaded Conty
         run: |
-          set -e
+          set -euo pipefail
 
-          if [ ! -s conty.sh ]; then
+          echo "Downloaded files:"
+          ls -lah release-assets/
+
+          if [ ! -s release-assets/conty.sh ]; then
             echo "ERROR: conty.sh is missing or empty!"
             exit 1
           fi
 
-          ls -lh conty.sh
+          SIZE=$(stat -c%s release-assets/conty.sh)
 
-          SIZE=$(stat -c%s conty.sh)
+          echo "Conty size: $(du -h release-assets/conty.sh | cut -f1)"
 
           if [ "$SIZE" -lt 1000000000 ]; then
             echo "ERROR: Conty is smaller than 1 GB!"
             exit 1
           fi
 
-          echo "Conty artifact verified."
+          echo "Conty verified successfully."
 
       - name: Install zsync
         run: |
@@ -58,40 +72,41 @@ jobs:
         env:
           RUN_ID: ${{ inputs.run_id }}
         run: |
-          if ! [[ "$RUN_ID" =~ ^[0-9]+$ ]]; then
-            echo "Invalid run ID"
-            exit 1
-          fi
+          TAG="conty-build-${RUN_ID}"
+          TITLE="Conty Build ${RUN_ID}"
 
-          echo "tag=conty-build-${RUN_ID}" >> "$GITHUB_OUTPUT"
-          echo "title=Conty Build ${RUN_ID}" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "title=$TITLE" >> "$GITHUB_OUTPUT"
 
       - name: Generate zsync
-        working-directory: release-assets
         env:
           TAG: ${{ steps.release.outputs.tag }}
         run: |
+          set -euo pipefail
+
           URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/conty.sh"
 
           zsyncmake \
             -u "$URL" \
-            -o conty.sh.zsync \
-            conty.sh
+            -o release-assets/conty.sh.zsync \
+            release-assets/conty.sh
 
-          test -s conty.sh.zsync
+          if [ ! -s release-assets/conty.sh.zsync ]; then
+            echo "ERROR: zsync file was not generated!"
+            exit 1
+          fi
 
-          ls -lh conty.sh.zsync
-          
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        
+          ls -lh release-assets/conty.sh*
+          echo "zsync generated successfully."
+
       - name: Publish GitHub Release
-        working-directory: release-assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.release.outputs.tag }}
           TITLE: ${{ steps.release.outputs.title }}
         run: |
+          set -euo pipefail
+
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             gh release create "$TAG" \
               --title "$TITLE" \
@@ -99,8 +114,10 @@ jobs:
           fi
 
           gh release upload "$TAG" \
-            conty.sh \
-            conty.sh.zsync \
+            release-assets/conty.sh \
+            release-assets/conty.sh.zsync \
             --clobber
 
-          echo "Conty release published successfully!"
+          echo "================================"
+          echo "Conty release published!"
+          echo "================================"
