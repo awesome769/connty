@@ -4,11 +4,12 @@ name: Conty Release
 on:
   workflow_dispatch:
     inputs:
-      run_id:48402340873
+      run_id:
         description: 'Conty CI run ID to publish'
         required: true
         type: string
-
+        default: '48402340873'
+        
 permissions:
   actions: read
   contents: write
