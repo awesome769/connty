@@ -81,7 +81,10 @@ jobs:
           test -s conty.sh.zsync
 
           ls -lh conty.sh.zsync
-
+          
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        
       - name: Publish GitHub Release
         working-directory: release-assets
         env:
