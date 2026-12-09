@@ -8,7 +8,6 @@ on:
         description: 'Conty CI run ID to publish'
         required: true
         type: string
-        default: '48402340873'
 
 permissions:
   actions: read
