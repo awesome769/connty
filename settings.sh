@@ -18,19 +18,21 @@ PACKAGES=(
 	lib32-vulkan-mesa-layers intel-media-driver libva-intel-driver
 	mesa-utils vulkan-tools libva-utils lib32-mesa-utils
 	lib32-glu nettle openal xdelta3 inotify-tools ffmpeg mpv
-	gst-libav 
+	gst-libav
 	
 	#wine
-	wine 
+	wine gstreamer gst-plugins-base gst-plugins-good gst-plugins-bad
 	#devel
 	base-devel git meson mingw-w64-gcc cmake
 	#gaming
+	steam prismlauncher gamemode umu-launcher
 	#extra
-	vim ttf-dejavu ttf-liberation openssh xsel
+	nano vim ttf-dejavu ttf-liberation jre8-openjdk jre17-openjdk jre21-openjdk mangohud torbrowser-launcher openssh xsel
+	obs-studio rsync yt-dlp nodejs noto-fonts kdenlive libcurl-gnutls libxrandr
 )
 
 # If you want to install AUR packages, specify them in this variable
-AUR_PACKAGES=(heroic-games-launcher-bin)
+AUR_PACKAGES=(lib32-gst-libav-git lib32-openal heroic-games-launcher-bin vesktop-bin vscodium-bin lib32-openssl-1.0 mesen easyrpg-player-git duckstation-qt-bin pcsx2-latest-bin rpcs3-bin)
 
 # ALHP is a repository containing packages from the official Arch Linux
 # repos recompiled with -O3, LTO and optimizations for modern CPUs for
