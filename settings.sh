@@ -21,18 +21,16 @@ PACKAGES=(
 	gst-libav 
 	
 	#wine
-	wine gstreamer gst-plugins-base gst-plugins-good gst-plugins-bad
+	wine 
 	#devel
 	base-devel git meson mingw-w64-gcc cmake
 	#gaming
-	steam prismlauncher gamemode umu-launcher
 	#extra
-	nano vim ttf-dejavu ttf-liberation jre8-openjdk jre17-openjdk jre21-openjdk mangohud torbrowser-launcher openssh xsel
-	obs-studio rsync yt-dlp nodejs noto-fonts kdenlive libcurl-gnutls libxrandr
+	vim ttf-dejavu ttf-liberation openssh xsel
 )
 
 # If you want to install AUR packages, specify them in this variable
-AUR_PACKAGES=(lib32-gst-libav-git lib32-openal heroic-games-launcher-bin vesktop-bin vscodium-bin lib32-openssl-1.0 mesen easyrpg-player-git duckstation-qt-bin pcsx2-latest-bin rpcs3-bin)
+AUR_PACKAGES=(heroic-games-launcher-bin)
 
 # ALHP is a repository containing packages from the official Arch Linux
 # repos recompiled with -O3, LTO and optimizations for modern CPUs for
